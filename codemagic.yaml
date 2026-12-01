@@ -1,0 +1,27 @@
+workflows:
+  ios-ad-hoc:
+    name: Document Album iOS Ad Hoc
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      flutter: 3.47.0
+      xcode: latest
+      ios_signing:
+        distribution_type: ad_hoc
+        bundle_identifier: com.documentalbum.documentAlbum
+    scripts:
+      - name: Resolve Flutter dependencies
+        script: flutter pub get --enforce-lockfile
+      - name: Configure Ad Hoc signing
+        script: xcode-project use-profiles
+      - name: Archive and export IPA
+        script: |
+          set -e
+          flutter build ipa --release --export-options-plist="$HOME/export_options.plist"
+          set -- build/ios/ipa/*.ipa
+          if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+            echo 'Expected one signed IPA in build/ios/ipa' >&2
+            exit 1
+          fi
+    artifacts:
+      - build/ios/ipa/*.ipa
